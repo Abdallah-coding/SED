@@ -1,0 +1,67 @@
+# Première version du pseudo-code
+
+Ce document traduit les règles du modèle en étapes de simulation. Il sert de plan pour l'implémentation Python ; la condition d'arrêt et les mesures expérimentales seront précisées séparément.
+
+## État du simulateur
+
+- `t` : heure simulée actuelle.
+- `Q[i]` : clients présents dans la file `i`, dans l'ordre FIFO. Chaque client conserve son heure d'arrivée dans le système.
+- `etat[i]` : état du serveur `i` (`LIBRE`, `EN_SERVICE` ou `BLOQUE`).
+- `fin_service[i]` : heure de fin du service en cours, seulement si le serveur `i` est `EN_SERVICE`.
+- `prochaine_arrivee` : heure de la prochaine arrivée extérieure.
+
+La capacité vaut l'infini pour `Q[1]` et `K` pour les autres files. Un client bloqué reste dans sa file et compte dans sa capacité. Un serveur bloqué n'a pas de fin de service programmée : le service du client en tête est déjà terminé.
+
+## Boucle principale
+
+```text
+Initialiser t = 0
+Créer les N files vides
+Mettre tous les serveurs à LIBRE
+Programmer la première arrivée selon Exp(lambda)
+
+Tant que la condition d'arrêt n'est pas atteinte :
+    Choisir la plus petite date parmi :
+        - prochaine_arrivee
+        - les fins de service des serveurs EN_SERVICE
+
+    Avancer l'horloge t jusqu'à cette date
+
+    Si l'événement est une arrivée extérieure :
+        Créer un client avec heure_arrivee = t
+        Ajouter le client à la fin de Q[1]
+        Programmer la prochaine arrivée avec Exp(lambda)
+    Sinon :
+        i = file dont le service vient de se terminer
+        client = tête de Q[i]
+
+        Si i = N :
+            Enregistrer t - client.heure_arrivee
+            Retirer le client de Q[N]
+            Mettre le serveur N à LIBRE
+        Sinon si Q[i+1] a une place :
+            Déplacer le client de la tête de Q[i] à la fin de Q[i+1]
+            Mettre le serveur i à LIBRE
+        Sinon :
+            Laisser le client en tête de Q[i]
+            Mettre le serveur i à BLOQUE
+
+    Pour i allant de N-1 jusqu'à 1 :
+        Si le serveur i est BLOQUE et que Q[i+1] a une place :
+            Déplacer le client bloqué de Q[i] vers Q[i+1]
+            Mettre le serveur i à LIBRE
+
+    Pour chaque file i :
+        Si le serveur i est LIBRE et Q[i] n'est pas vide :
+            Démarrer le service du premier client de Q[i]
+            Tirer une durée de service selon Exp(mu)
+            Programmer sa fin de service à t + durée
+            Mettre le serveur i à EN_SERVICE
+```
+
+## Pourquoi parcourir les files de droite à gauche ?
+
+Une fin de service dans la dernière file peut libérer une place dans `Q[N]`. Le client bloqué en `Q[N-1]` peut alors avancer et libérer une place dans `Q[N-1]`. Cela peut permettre au client bloqué en `Q[N-2]` d'avancer, et ainsi de suite jusqu'à `Q[1]`.
+
+Tous ces déplacements ont lieu au même instant simulé. Le temps ne progresse que lorsqu'on choisit le prochain événement daté.
+
