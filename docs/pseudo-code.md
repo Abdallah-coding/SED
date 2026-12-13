@@ -16,6 +16,7 @@ La capacité vaut l'infini pour `Q[1]` et `K` pour les autres files. Un client b
 
 ```text
 Initialiser t = 0
+Initialiser aire_population = 0
 Créer les N files vides
 Mettre tous les serveurs à LIBRE
 Programmer la première arrivée selon Exp(lambda)
@@ -25,6 +26,7 @@ Tant que la condition d'arrêt n'est pas atteinte :
         - prochaine_arrivee
         - les fins de service des serveurs EN_SERVICE
 
+    aire_population += nombre_total_clients() * (date_evenement - t)
     Avancer l'horloge t jusqu'à cette date
 
     Si l'événement est une arrivée extérieure :
@@ -65,3 +67,11 @@ Une fin de service dans la dernière file peut libérer une place dans `Q[N]`. L
 
 Tous ces déplacements ont lieu au même instant simulé. Le temps ne progresse que lorsqu'on choisit le prochain événement daté.
 
+
+## Calcul du nombre moyen de clients
+
+Avant de traiter chaque événement, on accumule le nombre de clients présents pendant l'intervalle écoulé :
+
+`aire_population += nombre_total_clients() * (date_evenement - t)`
+
+Cette mise à jour est faite avant de modifier les files, car le nombre de clients utilisé correspond à l'état qui a persisté jusqu'à l'événement. À la fin de la période d'observation, il faut aussi accumuler l'intervalle final jusqu'à l'heure de fin choisie, même si aucun événement ne s'y produit. Le nombre moyen est ensuite l'aire accumulée divisée par la durée observée. Le choix de la période d'observation et d'une éventuelle phase de chauffe sera fixé avec le protocole expérimental.
