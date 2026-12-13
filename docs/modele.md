@@ -53,3 +53,21 @@ Tout déplacement débloqué par une place qui vient de se libérer est traité 
 
 Les définitions opérationnelles exactes des mesures, la durée de simulation, les répétitions et le traitement de la phase transitoire seront fixés avant les expériences.
 
+## 7. Informations à mémoriser
+
+Pour représenter l'état du système, le simulateur devra connaître :
+
+- l'heure simulée actuelle ;
+- le contenu de chaque file, dans l'ordre FIFO ;
+- pour chaque client présent, son identifiant et son heure d'arrivée dans le système ;
+- l'état de chaque serveur : libre, en service ou bloqué ;
+- les prochaines dates d'arrivée extérieure et de fin de service.
+
+La présence d'un client est indiquée par son appartenance à une file. Lorsqu'il quitte la file N, son temps de séjour est calculé par différence entre son heure de sortie et son heure d'arrivée.
+
+## 8. Début et fin d'un service
+
+Un client qui attend n'a pas encore de durée de service tirée. Lorsque le serveur peut le prendre en charge, le simulateur tire une durée selon la loi exponentielle de paramètre `mu` et programme sa fin de service.
+
+Si le service d'un client est terminé mais que la file suivante est pleine, le client reste en tête de sa file et le serveur est bloqué. Aucune nouvelle fin de service n'est programmée pour lui. Quand il peut avancer, il quitte cette file ; le client suivant peut alors commencer son propre service immédiatement si le serveur est disponible.
+
