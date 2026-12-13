@@ -24,4 +24,3 @@ Les règles du système sont décrites dans [`docs/modele.md`](docs/modele.md). 
 
 Python 3 est utilisé pour le simulateur. Les dépendances seront précisées dans `requirements.txt` au fur et à mesure. Le rapport est rédigé en LaTeX.
 
-
