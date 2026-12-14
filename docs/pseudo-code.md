@@ -75,3 +75,19 @@ Avant de traiter chaque événement, on accumule le nombre de clients présents 
 `aire_population += nombre_total_clients() * (date_evenement - t)`
 
 Cette mise à jour est faite avant de modifier les files, car le nombre de clients utilisé correspond à l'état qui a persisté jusqu'à l'événement. À la fin de la période d'observation, il faut aussi accumuler l'intervalle final jusqu'à l'heure de fin choisie, même si aucun événement ne s'y produit. Le nombre moyen est ensuite l'aire accumulée divisée par la durée observée. Le choix de la période d'observation et d'une éventuelle phase de chauffe sera fixé avec le protocole expérimental.
+
+## Protocole expérimental à fixer
+
+Pour chaque choix de `N`, `K`, `lambda` et `mu`, on distinguera :
+
+- `T0` : fin de la phase de chauffe, pendant laquelle on laisse le système quitter son état initial vide sans utiliser ces données dans les moyennes ;
+- `T` : fin de la période mesurée ;
+- `R` : nombre de répétitions indépendantes, avec des tirages aléatoires différents.
+
+Les valeurs de `T0`, `T` et `R` sont des réglages de l'expérience, pas des paramètres du modèle : les quatre paramètres du système restent `N`, `K`, `lambda` et `mu`. On utilisera les mêmes durées et le même nombre de répétitions pour comparer les différentes valeurs de `lambda`. Les paramètres numériques seront choisis après les premiers essais du simulateur.
+
+Pour le nombre moyen, on accumulera l'aire seulement sur la fenêtre `[T0, T]`. Si le prochain événement est après `T`, on avance l'horloge jusqu'à `T`, on ajoute la population présente pendant ce dernier intervalle, puis on arrête sans traiter l'événement ultérieur.
+
+Pour le temps de séjour, on calculera `heure_sortie - heure_arrivee` pour les clients qui quittent le système pendant `[T0, T]`. Si le nombre de sorties observées est trop faible, il faudra allonger la période de mesure ou augmenter les répétitions. La moyenne de chaque courbe sera estimée sur plusieurs répétitions.
+
+La limite de stabilité trouvée restera expérimentale : on examinera si la population moyenne se stabilise ou continue d'augmenter, et on pourra comparer des durées de mesure plus longues autour de la zone limite. Une durée finie ne prouve pas à elle seule la stabilité mathématique.
