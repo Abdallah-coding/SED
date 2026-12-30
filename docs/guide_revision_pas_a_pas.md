@@ -6,7 +6,7 @@ Ce document reprend notre démarche dans l’ordre. Il sert à réviser le raiso
 
 Le projet GitHub est Abdallah-coding/SED. Le sujet est le sujet initial du groupe 2, mais le travail est individuel. Le simulateur sera écrit en Python ; le rapport demandé sera rédigé en LaTeX.
 
-À ce stade, le modèle et une première version du pseudo-code sont documentés. Les exemples de Python de ce guide sont des morceaux proposés pour apprendre : la logique complète du simulateur n’est pas encore implémentée dans src/simulateur.py.
+Le simulateur Python est maintenant écrit dans src/simulateur.py. Ce guide explique ses structures et ses fonctions dans l’ordre de construction. Les graphiques et le rapport restent à réaliser.
 
 ## 1. Comprendre le modèle avant le code
 
@@ -110,39 +110,60 @@ En Python, on compare un état avec ==, et on affecte une valeur avec = :
 
 lambda étant un mot réservé de Python, on utilisera un nom comme lambda_ dans les paramètres de fonction.
 
-## 6. Première étape de code : créer les clients et les files
+## 6. Première étape de code : les structures
 
-La classe Client et la fonction creer_files ci-dessous sont les premières structures prévues. Elles ont été discutées comme exemples pédagogiques ; elles ne sont pas encore enregistrées dans le simulateur.
+Dans src/simulateur.py, on commence par importer deque, dataclass, isfinite et Random.
 
-    from collections import deque
-    from dataclasses import dataclass
+- deque fournit append et popleft pour les files FIFO.
+- dataclass crée des classes simples pour regrouper les données. Client conserve identifiant et heure_arrivee. frozen=True empêche de modifier ces attributs après création.
+- isfinite vérifie que les paramètres numériques ne sont pas infinis ou NaN.
+- Random crée un générateur aléatoire local. Une graine permet de reproduire une simulation.
 
-    @dataclass
-    class Client:
-        identifiant: int
-        heure_arrivee: float
+Les constantes LIBRE, EN_SERVICE et BLOQUE évitent de répéter les chaînes de caractères.
 
-    def creer_files(n: int):
-        return [deque() for _ in range(n)]
+La fonction creer_files(n) renvoie
 
-Client rassemble les informations propres à une personne. creer_files(n) fabrique une file indépendante par serveur. La fonction complète de simulation initialisera aussi t, files, etats et fins_service au début de chaque exécution.
+    [deque() for _ in range(n)]
 
-## 7. Fonctions que nous construirons ensuite
+Chaque appel à deque() crée une nouvelle file. L’indice 0 correspond à Q1, l’indice 1 à Q2.
 
-Voici le rôle prévu de chaque fonction ; les noms pourront évoluer pendant l’implémentation.
+La classe Protocole regroupe fin_chauffe, fin_simulation et graine. Son __post_init__ vérifie la fenêtre de mesure. Les valeurs par défaut sont des réglages de départ à ajuster pour les expériences. Resultat regroupe nombre_moyen, temps_sejour_moyen, sorties_observees et clients_restants.
 
-1. creer_files(N) : créer N files FIFO distinctes.
-2. demarrer_service(i, t, ...) : si le serveur i est libre et que sa file contient un client, tirer S selon Exp(mu), passer le serveur en_service et enregistrer t + S dans fins_service[i].
-3. traiter_arrivee(t, ...) : créer le client avec heure_arrivee = t, l’ajouter à la fin de Q1 et programmer l’arrivée suivante avec Exp(lambda). Si le serveur 1 est libre, un service peut démarrer.
-4. traiter_fin_service(i, t, ...) :
-   - si i = N, calculer le temps de séjour et retirer le client ;
-   - sinon, le déplacer vers Qi+1 s’il y a une place ;
-   - si Qi+1 est pleine, laisser le client en tête de Qi et marquer le serveur bloque.
-5. debloquer_en_chaine(t, ...) : parcourir les files de droite à gauche, de N-1 vers 1. Dès qu’un serveur bloqué peut faire avancer son client, déplacer celui-ci et libérer le serveur source. La place libérée peut permettre le déplacement du client bloqué juste avant.
-6. demarrer_services_possibles(t, ...) : pour chaque serveur libre ayant une file non vide, démarrer le service de son premier client et programmer la fin.
-7. simuler(N, K, lambda_, mu, ...) : initialiser l’état, choisir les événements, appeler les fonctions de traitement et accumuler les mesures.
+## 7. Construire les fonctions dans l’ordre
 
-Le point à retenir pour le contrôle : le serveur qui termine un service n’est libre que si son client avance ou quitte la file. S’il reste bloqué, le client suivant attend.
+### 7.1 demarrer_service
+
+demarrer_service(i, t, files, etats, fins_service, mu, rng) vérifie que le serveur i est libre et que sa file contient au moins un client. rng.expovariate(mu) tire une durée de service. On passe etats[i] à EN_SERVICE et on inscrit t + duree dans fins_service[i]. Le client reste dans sa file.
+
+### 7.2 traiter_arrivee
+
+On crée Client(identifiant, t), puis files[0].append(client) l’ajoute à Q1. La fonction renvoie la date de la prochaine arrivée avec t + rng.expovariate(lambda_). Le service sera démarré par la fonction dédiée si le serveur est libre.
+
+### 7.3 traiter_fin_service
+
+La date de fin est effacée avec fins_service[i] = None. Trois cas existent.
+
+1. Si i == N - 1, le client quitte le système avec popleft(). La fonction renvoie t - client.heure_arrivee.
+2. Si la file suivante contient moins de K clients, le client quitte sa file et est ajouté à la suivante. Le serveur source devient libre.
+3. Si la file suivante est pleine, le client reste en tête et le serveur devient BLOQUE. La fonction renvoie None en l’absence de sortie du système.
+
+### 7.4 debloquer_en_chaine
+
+Après un déplacement ou une sortie, une place peut se libérer. On parcourt les indices avec range(N - 2, -1, -1), du dernier serveur pouvant être bloqué jusqu’au premier. La borne -1 est exclue. Si le serveur est bloqué et que la file suivante a une place, on déplace son client et on libère le serveur. Cette place libérée peut débloquer le serveur précédent au cours du même parcours.
+
+### 7.5 demarrer_services_possibles
+
+Cette fonction appelle demarrer_service pour chaque indice. Un serveur bloqué ne démarre rien. Un serveur libre démarre seulement si sa file est non vide.
+
+### 7.6 choisir_prochain_evenement
+
+On prend d’abord prochaine_arrivee comme date candidate. enumerate(fins_service) fournit chaque indice i et chaque date_fin. Une date plus proche remplace la candidate si elle n’est pas None. La fonction renvoie la date, le type d’événement et l’indice du serveur. Pour une arrivée, cet indice vaut None.
+
+Par exemple, avec prochaine_arrivee = 14 et fins_service = [11, None, 12], le résultat est (11, "fin_service", 0). On traite 11, puis on recherche à nouveau avec le calendrier mis à jour.
+
+### 7.7 simuler
+
+simuler(N, K, lambda_, mu, protocole=...) vérifie les paramètres, initialise les structures et fait avancer l’horloge. Avant chaque événement, on ajoute à aire_population le nombre de clients multiplié par la durée de l’intervalle situé dans la fenêtre de mesure. On traite ensuite l’événement, les déblocages et les nouveaux services. À la fin, on renvoie un Resultat. Si aucune sortie n’a été observée, le temps moyen de séjour vaut None.
 
 ## 8. Boucle principale à retenir
 
@@ -195,7 +216,7 @@ Le dépôt est organisé ainsi :
 - docs/modele.md : règles et hypothèses du système ;
 - docs/pseudo-code.md : boucle d’événements et protocole de mesure ;
 - docs/guide_revision_pas_a_pas.md : ce guide d’apprentissage ;
-- src/simulateur.py : futur simulateur Python ;
+- src/simulateur.py : simulateur Python ;
 - report/main.tex : rapport LaTeX ;
 - requirements.txt : bibliothèques nécessaires aux graphiques ;
 - README.md : présentation et navigation.
@@ -204,6 +225,6 @@ On avance avec des commits séparés, afin de retrouver l’historique du travai
 
 ## 12. État de progression et prochaine étape
 
-Déjà clarifiés et documentés : le modèle, le blocage, les états des serveurs, la logique des événements, la cascade de déblocages, la moyenne temporelle et le protocole d’observation.
+Le code du simulateur est présent dans src/simulateur.py. Il reste à vérifier son comportement par des essais, choisir les durées et répétitions, produire les courbes demandées et rédiger le rapport LaTeX. Les réglages de chauffe et de durée devront être justifiés à partir des observations.
 
-À faire : écrire réellement les premières structures dans src/simulateur.py, puis construire et expliquer chaque fonction dans l’ordre. Le prochain exercice de code sera l’initialisation de Client, files, etats et fins_service, puis la fonction qui démarre un service. Les exemples de code de ce guide sont des propositions de conception, pas des fonctions déjà implémentées.
+Pour relire le code, suivre d’abord les sections 6 et 7, puis retrouver la boucle de la section 8 et les mesures de la section 9. Pour préparer le contrôle, modifier mentalement une règle du sujet et identifier les structures, événements et mesures concernés.
