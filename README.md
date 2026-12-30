@@ -18,9 +18,20 @@ report/     Rapport LaTeX et figures
 results/    Résultats produits par les expériences
 ```
 
-Les règles du système sont décrites dans [`docs/modele.md`](docs/modele.md). Le simulateur et le rapport seront complétés progressivement, avec un commit Git distinct pour chaque étape importante.
+Les règles du système sont décrites dans [`docs/modele.md`](docs/modele.md). Le guide de révision détaillé se trouve dans [`docs/guide_revision_pas_a_pas.md`](docs/guide_revision_pas_a_pas.md). Le simulateur est écrit dans [`src/simulateur.py`](src/simulateur.py). Les expériences, les graphiques et le rapport seront complétés progressivement.
 
 ## Environnement
 
-Python 3 est utilisé pour le simulateur. Les dépendances seront précisées dans `requirements.txt` au fur et à mesure. Le rapport est rédigé en LaTeX.
+Le simulateur utilise Python 3.10 ou plus récent et sa bibliothèque standard. Le rapport est rédigé en LaTeX.
+
+Exemple d’utilisation depuis la racine du dépôt
+
+```python
+from src.simulateur import Protocole, simuler
+
+resultat = simuler(3, 2, 0.4, 1.0, protocole=Protocole(100, 1000, 42))
+print(resultat)
+```
+
+Les valeurs de cet exemple sont illustratives. Les paramètres du protocole sont la fin de chauffe, la fin de simulation et la graine aléatoire.
 
