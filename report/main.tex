@@ -1,35 +1,112 @@
 \documentclass[11pt,a4paper]{article}
-
 \usepackage[utf8]{inputenc}
-\usepackage[T1]{fontenc}
-\usepackage[french]{babel}
-\usepackage{geometry}
-\usepackage{graphicx}
-\usepackage{booktabs}
-\usepackage{amsmath}
-\geometry{margin=2.5cm}
-
-\title{Simulation à événements discrets d'un système de files d'attente}
-\author{Abdallah B.}
-\date{2026--2027}
-
+\IfFileExists{french.ldf}{\usepackage[french]{babel}}{}
+\usepackage[margin=2.3cm]{geometry}
+\usepackage{xcolor,amsmath,booktabs}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.45em}
 \begin{document}
-\maketitle
 
-\section{Présentation du problème}
-% Décrire ici le sujet et ses objectifs.
+\begin{center}
+{\Large\bfseries Simulation de files d'attente en tandem}\\[0.4em]
+Modèles stochastiques et simulation --- Projet CC2, sujet 2\\
+Abdallah Benzoubir \quad 2026--2027
+\end{center}
 
-\section{Modèle et hypothèses}
-% Décrire les files, les arrivées, les services et le blocage.
+\section{Modèle étudié}
+Le système comporte $N$ files en série, chacune munie d'un serveur. La file 1
+est de capacité infinie. Les files 2 à $N$ ont une capacité $K$, client en
+service compris. Les arrivées extérieures ont lieu dans la file 1. Les
+inter-arrivées sont exponentielles de taux $\lambda$ et les durées de service
+exponentielles de taux $\mu$. Les tirages sont indépendants. Les clients sont
+servis dans l'ordre FIFO.
 
-\section{Simulateur à événements discrets}
-% Présenter les variables d'état et les événements simulés.
+Après son service dans une file $i<N$, un client rejoint la file $i+1$ si elle
+dispose d'une place. Sinon, il reste en tête de la file $i$ et bloque son serveur.
+Il avance dès qu'une place se libère. Après le service dans la dernière file,
+il quitte le système.
 
-\section{Résultats expérimentaux}
-% Insérer les courbes et préciser les paramètres utilisés.
+\section{Simulation à événements discrets}
+Le programme Python conserve les files, l'état de chaque serveur, les dates de
+fin de service et la date de la prochaine arrivée. Chaque client conserve son
+identifiant et sa date d'arrivée. L'horloge avance jusqu'à la plus petite date
+programmée. Une date absente est représentée par \texttt{None}.
 
-\section{Analyse et conclusion}
-% Commenter les courbes et la limite de stabilité observée.
+À une arrivée, le client est ajouté à la première file. À une fin de service,
+il sort du système ou avance si la file suivante a une place. Sinon, son
+serveur devient bloqué. Les déblocages sont propagés de la dernière file vers
+la première, puis les services possibles commencent au même instant.
 
+Si $L(t)$ désigne le nombre de clients présents, la moyenne temporelle sur
+$[T_0,T[$ est
+\[
+\overline L=\frac{1}{T-T_0}\int_{T_0}^{T}L(t)\,dt.
+\]
+Entre deux événements, $L(t)$ est constant. Pour chaque sortie observée après
+la chauffe, le séjour est la différence entre les dates de sortie et d'arrivée.
+La moyenne des séjours est calculée sur ces sorties.
+
+\section{Protocole}
+Chaque point est la moyenne de trois répétitions, avec des graines distinctes.
+La chauffe se termine à $T_0=2\,000$ et la simulation à $T=12\,000$.
+Les seuils sont estimés séparément par le débit de sortie sous forte charge
+($\lambda=2\mu$), après une chauffe de 5\,000 et jusqu'à 30\,000.
+Les valeurs de $\lambda$ étudiées vont de 20\,\% à 115\,\% du seuil estimé.
+
+\newpage
+\section{Courbes expérimentales}
+Les traits verticaux pointillés indiquent les seuils estimés pour chaque
+configuration. L'axe vertical est logarithmique pour rendre visibles les
+résultats sous et au-dessus du seuil.
+
+\begin{figure}[h!]
+\centering
+\input{figures/nombre_moyen.tex}
+\caption{Nombre moyen de clients en fonction de $\lambda$.}
+\end{figure}
+
+\begin{figure}[h!]
+\centering
+\input{figures/sejour_moyen.tex}
+\caption{Temps moyen de séjour en fonction de $\lambda$.}
+\end{figure}
+
+\newpage
+\section{Analyse et stabilité}
+\begin{center}
+\begin{tabular}{ccccc}
+\toprule
+Cas & $N$ & $K$ & $\mu$ & Seuil estimé \\
+\midrule
+A & 2 & 1 & 1 & 0,667 \\
+B & 3 & 1 & 1 & 0,564 \\
+C & 3 & 4 & 1 & 0,774 \\
+D & 3 & 4 & 1,5 & 1,164 \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Pour A et B, ajouter une file de capacité 1 réduit le débit estimé de
+0,667 à 0,564. Les blocages peuvent immobiliser les serveurs précédents.
+À trois files, passer de $K=1$ à $K=4$ augmente le seuil estimé à 0,774.
+Les places supplémentaires réduisent la fréquence des blocages en amont.
+Augmenter $\mu$ de 1 à 1,5 dans le cas C porte le seuil à environ 1,164.
+
+Pour chaque configuration, les deux moyennes augmentent à l'approche du
+seuil. Au-dessus, la file 1 peut accumuler des clients car le débit d'arrivée
+dépasse le débit de sortie soutenable. Par exemple, pour A à
+$\lambda\simeq0,767$, le nombre moyen mesuré est proche de 699 et le séjour
+moyen proche de 902. Ces valeurs dépendent de la durée d'observation.
+
+Le débit sous forte charge fournit une estimation expérimentale du seuil.
+Près de celui-ci, les fluctuations et la chauffe influencent les moyennes.
+Au-dessus du seuil, les valeurs sur cet horizon ne représentent pas des
+moyennes stationnaires. Des horizons et nombres de répétitions plus grands
+permettraient de préciser les estimations.
+
+\section{Conclusion}
+Le blocage limite le débit de la ligne. Les simulations montrent l'effet de
+la capacité intermédiaire et du taux de service sur la stabilité observée.
+Les données numériques sont enregistrées dans \texttt{results/mesures.csv}.
+Le script \texttt{experiences.py} permet de reproduire les figures.
 \end{document}
-

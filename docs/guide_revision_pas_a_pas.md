@@ -207,7 +207,7 @@ Puis faire la moyenne des temps de séjour observés pour les clients sortis pen
 
 T0 est la fin de la phase de chauffe ; T est la fin de mesure ; R est le nombre de répétitions indépendantes. Ce sont des réglages expérimentaux, distincts des quatre paramètres du modèle N, K, lambda et mu. On gardera les mêmes durées et répétitions pour comparer les valeurs de lambda.
 
-Les valeurs numériques seront choisies après les premiers essais. Plusieurs répétitions réduisent l’effet d’un seul tirage aléatoire. La stabilité trouvée sur une durée finie est expérimentale : on examinera si la population moyenne se stabilise ou continue d’augmenter, éventuellement en comparant des durées de mesure plus longues.
+Les valeurs numériques utilisées sont décrites dans experiences.py. Plusieurs répétitions réduisent l’effet d’un seul tirage aléatoire. La stabilité trouvée sur une durée finie est expérimentale : on examinera si la population moyenne se stabilise ou continue d’augmenter, éventuellement en comparant des durées de mesure plus longues.
 
 ## 11. Organisation GitHub et livrables
 
@@ -217,14 +217,41 @@ Le dépôt est organisé ainsi :
 - docs/pseudo-code.md : boucle d’événements et protocole de mesure ;
 - docs/guide_revision_pas_a_pas.md : ce guide d’apprentissage ;
 - src/simulateur.py : simulateur Python ;
+- experiences.py : répétitions, mesures et graphiques ;
+- results/mesures.csv : résultats numériques ;
+- report/figures/ : courbes SVG et dessins LaTeX ;
 - report/main.tex : rapport LaTeX ;
 - requirements.txt : bibliothèques nécessaires aux graphiques ;
 - README.md : présentation et navigation.
 
 On avance avec des commits séparés, afin de retrouver l’historique du travail. Le rapport LaTeX est le livrable écrit ; le code Python reste dans src.
 
-## 12. État de progression et prochaine étape
+## 12. Les expériences et les graphiques
 
-Le code du simulateur est présent dans src/simulateur.py. Il reste à vérifier son comportement par des essais, choisir les durées et répétitions, produire les courbes demandées et rédiger le rapport LaTeX. Les réglages de chauffe et de durée devront être justifiés à partir des observations.
+Le script `experiences.py` lance les simulations et enregistre les résultats.
 
-Pour relire le code, suivre d’abord les sections 6 et 7, puis retrouver la boucle de la section 8 et les mesures de la section 9. Pour préparer le contrôle, modifier mentalement une règle du sujet et identifier les structures, événements et mesures concernés.
+1. `SCENARIOS` rassemble les choix de N, K et mu. Chaque scénario a une couleur.
+2. `estimer_capacite` lance le système sous forte charge, puis divise le nombre de sorties observées par la durée de mesure. Ce débit donne une estimation du seuil de stabilité.
+3. Pour chaque valeur de lambda, la boucle appelle `simuler` trois fois avec des graines distinctes. `mean` calcule la moyenne des résultats des répétitions.
+4. `enregistrer_csv` écrit les valeurs dans `results/mesures.csv`.
+5. `produire_figure` trace les courbes et les seuils. Les fichiers SVG sont visibles dans GitHub. Les fichiers TeX correspondants sont insérés dans le rapport.
+
+Les traits verticaux indiquent les seuils estimés. L'axe vertical est logarithmique pour rendre visibles les faibles valeurs et les fortes accumulations. Au-dessus du seuil, les moyennes dépendent de l'horizon de simulation.
+
+## 13. Relancer le projet
+
+Depuis la racine du dépôt
+
+    python -m pip install -r requirements.txt
+    python experiences.py
+
+Pour compiler le rapport avec une installation LaTeX
+
+    cd report
+    pdflatex main.tex
+
+## 14. Préparation du contrôle
+
+Reprendre les fonctions dans l'ordre des sections 6 et 7. Pour chaque variante, identifier la règle modifiée, les variables concernées, les événements à changer et les mesures à recalculer. Par exemple, si toutes les files ont une capacité finie, l'arrivée extérieure doit vérifier la place dans la première file. Il faut alors préciser dans l'énoncé ce que devient un client refusé.
+
+Pour une modification du taux de service, repérer le tirage dans `demarrer_service`. Pour une modification de la règle de blocage, repérer `traiter_fin_service` et `debloquer_en_chaine`. S'entraîner ensuite sur papier à écrire les changements en 30 minutes.

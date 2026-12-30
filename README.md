@@ -18,7 +18,7 @@ report/     Rapport LaTeX et figures
 results/    Résultats produits par les expériences
 ```
 
-Les règles du système sont décrites dans [`docs/modele.md`](docs/modele.md). Le guide de révision détaillé se trouve dans [`docs/guide_revision_pas_a_pas.md`](docs/guide_revision_pas_a_pas.md). Le simulateur est écrit dans [`src/simulateur.py`](src/simulateur.py). Les expériences, les graphiques et le rapport seront complétés progressivement.
+Les règles du système sont décrites dans [`docs/modele.md`](docs/modele.md). Le guide de révision détaillé se trouve dans [`docs/guide_revision_pas_a_pas.md`](docs/guide_revision_pas_a_pas.md). Le simulateur est écrit dans [`src/simulateur.py`](src/simulateur.py). Les expériences se trouvent dans `experiences.py`, les mesures dans `results/mesures.csv` et les figures dans `report/figures/`. Le rapport est dans `report/main.tex`.
 
 ## Environnement
 
@@ -35,3 +35,25 @@ print(resultat)
 
 Les valeurs de cet exemple sont illustratives. Les paramètres du protocole sont la fin de chauffe, la fin de simulation et la graine aléatoire.
 
+
+## Reproduire les résultats
+
+Depuis la racine du dépôt, avec Python 3.10 ou plus récent
+
+```bash
+python -m pip install -r requirements.txt
+python experiences.py
+```
+
+Le script estime les seuils sous forte charge, réalise trois répétitions par point et génère les CSV et figures. Le calcul peut prendre quelques minutes.
+
+## Compiler le rapport
+
+Avec une distribution LaTeX installée
+
+```bash
+cd report
+pdflatex main.tex
+```
+
+Les figures TeX sont incluses dans le rapport. Les valeurs au-dessus du seuil sont des moyennes sur un horizon fini.
