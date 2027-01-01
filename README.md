@@ -2,6 +2,10 @@
 
 Projet individuel sur la simulation à événements discrets d'un système de files d'attente en tandem (sujet initial du groupe 2, année 2026–2027).
 
+## Réviser pour le TD
+
+Commencer par le [guide court](td/README.md), puis [le simulateur](td/simulateur_td.py) et [les deux courbes](td/figures.py). Cette version part à vide et réalise une simulation par point. Le protocole du rapport ci-dessous conserve la chauffe et les trois répétitions.
+
 ## Objectifs
 
 - Programmer un simulateur paramétré par le nombre de files `N`, la capacité `K`, le taux d'arrivée `lambda` et le taux de service `mu`.
